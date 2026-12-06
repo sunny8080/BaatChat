@@ -1,0 +1,30 @@
+# This compose dockerfile will be used for running both frontend and backend simultaneously for production
+services:
+  frontend:
+    container_name: baatchat-frontend
+    build:
+      context: ./frontend
+      args:
+        VITE_BED_URL: ${VITE_BED_URL}
+        VITE_FED_URL: ${VITE_FED_URL}
+        VITE_BED_API_URL: ${VITE_BED_API_URL}
+        VITE_NODE_ENV: ${VITE_NODE_ENV}
+        VITE_GOOGLE_CLIENT_ID: ${VITE_GOOGLE_CLIENT_ID}
+        VITE_UPLOAD_FILE_SIZE: ${VITE_UPLOAD_FILE_SIZE}
+        VITE_VIDEO_UPLOAD_FILE_SIZE: ${VITE_VIDEO_UPLOAD_FILE_SIZE}
+        VITE_SITE_EMAIL: ${VITE_SITE_EMAIL}
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+  backend:
+    container_name: baatchat-backend
+    build:
+      context: ./backend
+    ports:
+      - "5001:5001"
+    env_file:
+      - ./backend/.env
+    restart: unless-stopped

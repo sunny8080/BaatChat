@@ -1,0 +1,79 @@
+# This compose dockerfile will be used for running both frontend and backend simultaneously for development
+# it supports hot reloading for both repos
+
+services:
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.dev
+    container_name: baatchat-frontend
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    depends_on:
+      - backend
+    networks:
+      - baatchat-network
+
+  # Instead of Dockerfile.dev, We can also use same Dockerfile for development also with command change
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.dev
+    container_name: baatchat-backend
+    ports:
+      - 5001:5001
+    volumes:
+      - ./backend:/app # docker bind mount
+      - /app/node_modules # use docker image node modules
+    environment:
+      - PORT=5001
+      # mongodb uri will be different in case of docker containerized mongodb server
+      - MONGO_URI=mongodb://database:27017/baatchat_app
+      - NODE_ENV=development
+    depends_on:
+      database:
+        condition: service_healthy
+    networks:
+      - baatchat-network
+
+  database:
+    image: mongo:9.0
+    container_name: baatchat-database
+    restart: always
+    ports:
+      - "27017:27017"
+    healthcheck:
+      test:
+        ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    volumes:
+      - baatchat-data:/data/db
+    networks:
+      - baatchat-network
+
+  # Optional GUI for mongodb
+  mongo-express:
+    image: mongo-express
+    ports:
+      - 8081:8081
+    environment:
+      ME_CONFIG_MONGODB_URL: mongodb://database:27017/baatchat_app
+      ME_CONFIG_BASICAUTH_ENABLED: "true"
+      ME_CONFIG_BASICAUTH_USERNAME: admin
+      ME_CONFIG_BASICAUTH_PASSWORD: nimda
+    depends_on:
+      - database
+    networks:
+      - baatchat-network
+
+volumes:
+  baatchat-data:
+
+networks:
+  baatchat-network:
+    driver: bridge
